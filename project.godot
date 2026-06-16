@@ -1,0 +1,27 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="Shadowkiller"
+config/description="Open-source vibe-coding game-dev stack starter project."
+config/features=PackedStringArray("4.6", "C#", "Forward Plus")
+
+[dotnet]
+
+project/assembly_name="Shadowkiller"
+
+[network]
+
+; Default port the geequlim.godot-tools VS Code extension connects to.
+language_server/remote_host="127.0.0.1"
+language_server/remote_port=6005
+language_server/enable_smart_resolve=true
+language_server/show_native_symbols_in_editor=false
