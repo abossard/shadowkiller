@@ -6,7 +6,7 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   exit 2
 fi
 
-: "${STABLE_AUDIO_DIR:=${HOME}/stable-audio-3}"
+: "${STABLE_AUDIO_DIR:=${PROJECT_DIR:-.}/tools/stable-audio-3}"
 
 STABLE_AUDIO_REPO_URL="https://github.com/Stability-AI/stable-audio-3.git"
 STABILITY_AI_COMMUNITY_LICENSE_URL="https://stability.ai/community-license-agreement"

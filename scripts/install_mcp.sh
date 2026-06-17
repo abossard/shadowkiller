@@ -17,7 +17,7 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   exit 2
 fi
 
-: "${MCP_CACHE_DIR:=${HOME}/.cache/shadowkiller/godot-ai}"
+: "${MCP_CACHE_DIR:=${PROJECT_DIR:-.}/tools/.cache/godot-ai}"
 : "${PROJECT_DIR:=$(pwd)}"
 
 install_mcp_uv() {

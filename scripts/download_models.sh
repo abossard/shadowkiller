@@ -10,7 +10,7 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   exit 2
 fi
 
-: "${COMFYUI_DIR:=${HOME}/ComfyUI}"
+: "${COMFYUI_DIR:=${PROJECT_DIR:-.}/tools/ComfyUI}"
 : "${MODELS_DIR:=${COMFYUI_DIR}/models}"
 
 SDXL_URL="https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/resolve/main/sd_xl_base_1.0.safetensors"

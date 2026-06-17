@@ -2,20 +2,25 @@
 # install.sh — entrypoint for the Shadowkiller "vibe coding" game-dev stack
 # installer.
 #
+# If someone accidentally runs this with `zsh install.sh`, re-exec with bash.
+if [ -n "$ZSH_VERSION" ]; then
+  exec bash "$0" "$@"
+fi
+#
 # Flags:
 #   --skip-models   Skip the SDXL checkpoint download (~7 GB).
-#   --skip-3d       Skip TripoSR image-to-3D install.
+#   --skip-3d       Skip SF3D (Stable Fast 3D) image-to-3D install.
 #   --skip-audio    Skip Stable Audio 3 Small install.
 #   --yes           Auto-answer "yes" to all confirmation prompts.
 #   --help          Show this help and exit.
 #
-# Env overrides (never hardcode $HOME):
-#   COMFYUI_DIR      Default: ${HOME}/ComfyUI
-#   TRIPOSR_DIR      Default: ${HOME}/TripoSR
-#   STABLE_AUDIO_DIR Default: ${HOME}/stable-audio-3
+# Env overrides (never hardcode $HOME — everything defaults to project-local):
+#   PROJECT_DIR      Default: $(pwd) — base for all project files AND tools
+#   COMFYUI_DIR      Default: ${PROJECT_DIR}/tools/ComfyUI
+#   SF3D_DIR         Default: ${PROJECT_DIR}/tools/stable-fast-3d
+#   STABLE_AUDIO_DIR Default: ${PROJECT_DIR}/tools/stable-audio-3
 #   MODELS_DIR       Default: ${COMFYUI_DIR}/models
-#   MCP_CACHE_DIR    Default: ${HOME}/.cache/shadowkiller/godot-ai
-#   PROJECT_DIR      Default: $(pwd) — where .vscode/, .github/, addons/ go
+#   MCP_CACHE_DIR    Default: ${PROJECT_DIR}/tools/.cache/godot-ai
 #   COMFYUI_PYTHON   Default: python3.12
 #
 # Any failed step aborts the whole run with a clear error (set -euo pipefail + die).
@@ -24,7 +29,8 @@ set -euo pipefail
 
 SCRIPT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPT_DIR="${SCRIPT_ROOT}/scripts"
-export SCRIPT_DIR
+: "${PROJECT_DIR:=${SCRIPT_ROOT}}"
+export SCRIPT_DIR PROJECT_DIR
 
 SKIP_MODELS=0
 SKIP_3D=0
@@ -40,18 +46,18 @@ Usage: bash install.sh [flags]
 
 Flags:
   --skip-models    Skip the SDXL checkpoint download (~7 GB).
-  --skip-3d        Skip TripoSR image-to-3D install.
+  --skip-3d        Skip SF3D (Stable Fast 3D) image-to-3D install.
   --skip-audio     Skip Stable Audio 3 Small install.
   --yes            Auto-confirm every Y/N prompt.
   --help, -h       Show this help and exit.
 
 Environment overrides:
-  COMFYUI_DIR      Where to clone ComfyUI. Default: \${HOME}/ComfyUI
-  TRIPOSR_DIR      Where to clone TripoSR. Default: \${HOME}/TripoSR
-  STABLE_AUDIO_DIR Where to clone stable-audio-3. Default: \${HOME}/stable-audio-3
+  PROJECT_DIR      Base for all project files AND tools. Default: \$(pwd)
+  COMFYUI_DIR      Where to clone ComfyUI. Default: \${PROJECT_DIR}/tools/ComfyUI
+  SF3D_DIR         Where to clone SF3D. Default: \${PROJECT_DIR}/tools/stable-fast-3d
+  STABLE_AUDIO_DIR Where to clone stable-audio-3. Default: \${PROJECT_DIR}/tools/stable-audio-3
   MODELS_DIR       Where ComfyUI looks for model files. Default: \${COMFYUI_DIR}/models
-  MCP_CACHE_DIR    Where to cache the hi-godot/godot-ai clone. Default: \${HOME}/.cache/shadowkiller/godot-ai
-  PROJECT_DIR      Where the project files (.vscode/, .github/, addons/, project.godot) are written. Default: \$(pwd)
+  MCP_CACHE_DIR    Where to cache the hi-godot/godot-ai clone. Default: \${PROJECT_DIR}/tools/.cache/godot-ai
   COMFYUI_PYTHON   Python interpreter for the ComfyUI venv. Default: python3.12
 
 See README.md for the MCP-server comparison, citations, and the Windows-coming-soon roadmap.
@@ -84,7 +90,7 @@ if [[ "${SKIP_MODELS}" == "1" ]]; then
   log_info "--skip-models set: SDXL checkpoint download will be skipped."
 fi
 if [[ "${SKIP_3D}" == "1" ]]; then
-  log_info "--skip-3d set: TripoSR image-to-3D install will be skipped."
+  log_info "--skip-3d set: SF3D (Stable Fast 3D) image-to-3D install will be skipped."
 fi
 if [[ "${SKIP_AUDIO}" == "1" ]]; then
   log_info "--skip-audio set: Stable Audio 3 Small install will be skipped."

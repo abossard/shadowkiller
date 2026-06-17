@@ -11,7 +11,7 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   exit 2
 fi
 
-: "${COMFYUI_DIR:=${HOME}/ComfyUI}"
+: "${COMFYUI_DIR:=${PROJECT_DIR:-.}/tools/ComfyUI}"
 : "${COMFYUI_PYTHON:=python3.12}"
 
 COMFYUI_REPO_URL="https://github.com/Comfy-Org/ComfyUI.git"

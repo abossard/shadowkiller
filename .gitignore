@@ -1,0 +1,17 @@
+# Large tool installs (venvs, model weights, caches) — re-created by install.sh
+tools/
+addons/godot_ai/
+
+# Godot editor artifacts
+.godot/
+*.import
+export_presets.cfg
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+*.pyo

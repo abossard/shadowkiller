@@ -11,11 +11,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=install_vscode.sh
 . "${SCRIPT_DIR}/install_vscode.sh"  # for VSCODE_EXTENSIONS
 
-: "${COMFYUI_DIR:=${HOME}/ComfyUI}"
+: "${COMFYUI_DIR:=${PROJECT_DIR:-.}/tools/ComfyUI}"
 : "${MODELS_DIR:=${COMFYUI_DIR}/models}"
 : "${PROJECT_DIR:=$(pwd)}"
-: "${TRIPOSR_DIR:=${HOME}/TripoSR}"
-: "${STABLE_AUDIO_DIR:=${HOME}/stable-audio-3}"
+: "${SF3D_DIR:=${PROJECT_DIR:-.}/tools/stable-fast-3d}"
+: "${STABLE_AUDIO_DIR:=${PROJECT_DIR:-.}/tools/stable-audio-3}"
 
 FAIL_COUNT=0
 
@@ -150,27 +150,26 @@ fi
   && check optional "SDXL base checkpoint" pass "$(du -h "${MODELS_DIR}/checkpoints/sd_xl_base_1.0.safetensors" 2>/dev/null | awk '{print $1}')" \
   || check optional "SDXL base checkpoint" warn "run: SHADOWKILLER_RUN_DOWNLOAD_MODELS_STANDALONE=1 bash scripts/download_models.sh"
 
-# ---------- TripoSR ----------
-header "TripoSR (image → 3D)"
+# ---------- SF3D ----------
+header "SF3D (image → 3D)"
 
-[[ -d "${TRIPOSR_DIR}/.git" ]] \
-  && check optional "TripoSR repo at ${TRIPOSR_DIR}" pass "" \
-  || check optional "TripoSR repo at ${TRIPOSR_DIR}" warn "re-run install.sh without --skip-3d"
+[[ -d "${SF3D_DIR}/.git" ]] \
+  && check optional "SF3D repo at ${SF3D_DIR}" pass "" \
+  || check optional "SF3D repo at ${SF3D_DIR}" warn "re-run install.sh without --skip-3d"
 
-if [[ -x "${TRIPOSR_DIR}/venv/bin/python" ]] && \
-   "${TRIPOSR_DIR}/venv/bin/python" -c 'import torch, torchmcubes' >/dev/null 2>&1; then
-  check optional "TripoSR venv + torch importable" pass "$("${TRIPOSR_DIR}/venv/bin/python" -c 'import torch; print(torch.__version__)' 2>/dev/null)"
+if [[ -x "${SF3D_DIR}/venv/bin/python" ]] && \
+   "${SF3D_DIR}/venv/bin/python" -c 'import torch; from PIL import Image' >/dev/null 2>&1; then
+  check optional "SF3D venv + imports OK" pass "$("${SF3D_DIR}/venv/bin/python" -c 'import torch; print(torch.__version__)' 2>/dev/null)"
 else
-  check optional "TripoSR venv + torch importable" warn "re-run install.sh without --skip-3d"
+  check optional "SF3D venv + imports OK" warn "re-run install.sh without --skip-3d"
 fi
 
-# Replaces the iter-3 textual `grep` check with the iter-4 end-to-end smoke
-# marker written by install_triposr_smoke. The marker proves a real mesh.obj
-# was produced from a real input — not just that a patch string is present.
-if [[ -f "${TRIPOSR_DIR}/.shadowkiller_smoke_passed" ]]; then
-  check optional "TripoSR end-to-end smoke (mesh.obj produced)" pass ""
+if [[ -f "${SF3D_DIR}/.shadowkiller_smoke_passed" ]]; then
+  check optional "SF3D end-to-end smoke marker" pass ""
+elif [[ -f "${SF3D_DIR}/.shadowkiller_smoke_skipped_hf_auth" ]]; then
+  check optional "SF3D end-to-end smoke marker" warn "accept HF access for stabilityai/stable-fast-3d, run huggingface-cli login, then re-run install.sh"
 else
-  check optional "TripoSR end-to-end smoke (mesh.obj produced)" warn "delete ${TRIPOSR_DIR}/.shadowkiller_smoke_passed and re-run install.sh, or run install_triposr_smoke manually"
+  check optional "SF3D end-to-end smoke marker" warn "re-run install.sh without --skip-3d"
 fi
 
 # ---------- Stable Audio 3 ----------

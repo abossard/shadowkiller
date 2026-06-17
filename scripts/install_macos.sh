@@ -18,8 +18,8 @@ fi
 . "${SCRIPT_DIR}/install_comfyui.sh"
 # shellcheck source=download_models.sh
 . "${SCRIPT_DIR}/download_models.sh"
-# shellcheck source=install_triposr.sh
-. "${SCRIPT_DIR}/install_triposr.sh"
+# shellcheck source=install_sf3d.sh
+. "${SCRIPT_DIR}/install_sf3d.sh"
 # shellcheck source=install_stable_audio.sh
 . "${SCRIPT_DIR}/install_stable_audio.sh"
 # shellcheck source=write_configs.sh
@@ -49,7 +49,7 @@ install_macos() {
   install_mcp        # writes .vscode/mcp.json and clones the Godot AI addon
   install_comfyui    # clone, venv, torch, requirements, manager
   download_sdxl      # respects --skip-models and prompts for confirmation
-  install_triposr    # image-to-3D helper with dedicated venv
+  install_sf3d       # default SF3D image-to-3D helper with dedicated venv
   install_stable_audio # MLX-native Stable Audio 3 Small helper
   write_configs      # .github/copilot-instructions.md, project.godot
 

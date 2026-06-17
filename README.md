@@ -11,7 +11,7 @@ A research-verified macOS installer for a fully open-source game-dev stack: **Go
 ```bash
 bash install.sh                  # install everything (will prompt before each multi-GB download)
 bash install.sh --skip-models    # skip the SDXL checkpoint (~7 GB)
-bash install.sh --skip-3d --skip-audio    # skip TripoSR + Stable Audio installs
+bash install.sh --skip-3d --skip-audio    # skip SF3D (image → 3D) + Stable Audio installs
 bash install.sh --yes            # auto-confirm every prompt (use with care)
 bash scripts/doctor.sh           # post-install verification
 ```
@@ -35,7 +35,7 @@ bash scripts/doctor.sh           # post-install verification
 | ComfyUI venv + PyTorch (stable) | `python3.12 -m venv` then `pip install torch …` | `${COMFYUI_DIR}/venv` |
 | ComfyUI Manager | `git clone github.com/Comfy-Org/ComfyUI-Manager` | `${COMFYUI_DIR}/custom_nodes/comfyui-manager` |
 | SDXL base checkpoint | HuggingFace `stabilityai/stable-diffusion-xl-base-1.0` | `${COMFYUI_DIR}/models/checkpoints/sd_xl_base_1.0.safetensors` |
-| TripoSR | `git clone github.com/VAST-AI-Research/TripoSR` | `${HOME}/TripoSR` (override via `TRIPOSR_DIR`) |
+| SF3D / Stable Fast 3D | `git clone github.com/Stability-AI/stable-fast-3d` | `${HOME}/stable-fast-3d` (override via `SF3D_DIR`) |
 | Stable Audio 3 Small | `git clone github.com/Stability-AI/stable-audio-3` + upstream MLX bootstrap | `${HOME}/stable-audio-3` (override via `STABLE_AUDIO_DIR`) |
 
 Project config files written into the **current directory** (override with `PROJECT_DIR=...`):
@@ -52,11 +52,11 @@ Project config files written into the **current directory** (override with `PROJ
 |---|---|---|
 | `COMFYUI_DIR` | `${HOME}/ComfyUI` | ComfyUI clone + venv root |
 | `MODELS_DIR` | `${COMFYUI_DIR}/models` | ComfyUI model directory |
-| `TRIPOSR_DIR` | `${HOME}/TripoSR` | TripoSR clone + venv root |
+| `SF3D_DIR` | `${HOME}/stable-fast-3d` | SF3D clone + venv root |
 | `STABLE_AUDIO_DIR` | `${HOME}/stable-audio-3` | Stable Audio 3 clone root |
 | `MCP_CACHE_DIR` | `${HOME}/.cache/shadowkiller/godot-ai` | hi-godot/godot-ai clone cache |
 | `PROJECT_DIR` | current directory | Where project config files are written |
-| `COMFYUI_PYTHON` | `python3.12` | Python used for ComfyUI and TripoSR venvs |
+| `COMFYUI_PYTHON` | `python3.12` | Python used for ComfyUI and SF3D venvs |
 
 ---
 
@@ -64,7 +64,7 @@ Project config files written into the **current directory** (override with `PROJ
 
 - macOS 14 (Sonoma) or newer recommended (required for PyTorch MPS).
   Older macOS works for everything except ML — the installer warns but proceeds.
-- ~20 GB free disk (Godot + .NET SDK + VS Code + ComfyUI + PyTorch + SDXL + TripoSR + Stable Audio weights).
+- ~20 GB free disk (Godot + .NET SDK + VS Code + ComfyUI + PyTorch + SDXL + SF3D + Stable Audio weights).
 - Xcode Command Line Tools (the installer prompts if missing).
 - A GitHub Copilot subscription (the extensions install fine without it; you just can't *use* Copilot until you sign in).
 
@@ -192,36 +192,40 @@ If you want zero VS Code dependency and only inline code suggestions in the Godo
 
 - **macOS unified memory ≠ NVIDIA VRAM.** SDXL needs ~10–12 GB of working memory; an M2/M3 with 16 GB RAM works but everything else slows down. 24 GB+ is the comfortable floor.
 - **MPS is still labeled "beta"** by PyTorch as of 2026. Most ops work; a few exotic ones fall back to CPU silently.
-- **3D model generation on Apple Silicon is friction-heavy but possible** (see "3D asset generation — Apple Silicon options" below). Hunyuan3D-2 is non-commercial. Microsoft TRELLIS / TRELLIS.2 are CUDA + Linux only. The current honest Apple Silicon picks are **TripoSR** (MIT, 6 GB, needs a 2-line patch) or **SF3D / Stable Fast 3D** (Stability Community License, experimental MPS, recommends 32 GB+).
+- **3D model generation on Apple Silicon is friction-heavy but possible** (see "3D asset generation — Apple Silicon options" below). Hunyuan3D-2 is non-commercial. Microsoft TRELLIS / TRELLIS.2 are CUDA + Linux only. The current honest Apple Silicon picks are **SF3D / Stable Fast 3D** (Stability Community License, experimental MPS, recommends 32 GB+) or **TripoSR** (MIT, smaller and simpler).
 - **Audio**: Stable Audio 3 Small (music + SFX) runs **MLX-native on Apple Silicon** (no PyTorch). 19× realtime on M4 Pro, ~10× on M1. See "Audio generation — Apple Silicon options" below.
 
 ---
 
 ## 3D asset generation — Apple Silicon options
 
-`bash install.sh` auto-installs **TripoSR** by default. Pass `--skip-3d` if you want only the editor/2D stack.
+`bash install.sh` now auto-installs **SF3D (Stable Fast 3D)** by default. Pass `--skip-3d` if you want only the editor/2D stack.
 
 | Model | License | Memory | MPS status | Quality | Notes |
 |---|---|---|---|---|---|
-| **TripoSR** | MIT | ~6 GB | ✅ via 2-line patch | Good | Most practical for M2/M3 16 GB. Game-ready `.obj`/`.glb` |
-| **SF3D** (Stable Fast 3D) | Stability Community | ~10 GB | ⚠️ experimental, M1 Max tested | Very good (UV unwrap + PBR) | Recommends 32 GB+ unified memory |
+| **SF3D** (Stable Fast 3D) ← chosen | Stability Community (<$1M free) | ~10 GB | ⚠️ experimental; requires `PYTORCH_ENABLE_MPS_FALLBACK=1` + OpenMP | Very good (UV unwrap + PBR) | Auto-installed. Tested by Stability on M1 Max 64 GB. Outputs UV-unwrapped PBR-ready meshes. |
+| **TripoSR** (lightweight MIT alternative) | MIT | ~6 GB | ✅ with a light patch | Good | Simpler alternative if you want a smaller install or MIT-only licensing. |
 | **TripoSG** | MIT | ~14 GB | ⚠️ via unmerged PR / community fork | SOTA (1.5B) | Use `rbourgeat/TripoSG-MacOS` fork |
 | **Hunyuan3D-2** | Non-commercial ❌ | 6 GB shape / 16 GB texture | Shape: maybe / Texture: CUDA only | Excellent | **License blocks commercial use** |
 | **Microsoft TRELLIS / TRELLIS.2** | MIT (code) | 16 GB NVIDIA | ❌ CUDA + Linux only | Excellent | Rent cloud GPU if you want it |
 | **OpenAI Shap-E** | MIT | <4 GB | ✅ trivial patch | Low (2023 era) | Outdated; only for prototyping |
 
-**Auto-installed by `bash install.sh`: TripoSR.**
+**Auto-installed by `bash install.sh`: SF3D.**
 
-The installer clones TripoSR into `${TRIPOSR_DIR:-$HOME/TripoSR}`, creates `${TRIPOSR_DIR}/venv`, installs the pinned dependencies, and applies the MPS fallback patch for you.
+The installer clones SF3D into `${SF3D_DIR:-$HOME/stable-fast-3d}`, creates `${SF3D_DIR}/venv`, installs PyTorch plus `requirements.txt` and `requirements-demo.txt`, installs `libomp` for macOS OpenMP support, and runs an MPS smoke test against one of the bundled `demo_files/examples/` images.
+
+SF3D's weights live at the gated Hugging Face repo `stabilityai/stable-fast-3d`. Accept the license first, then run `huggingface-cli login` inside the SF3D venv if the smoke test warns about missing access.
 
 ```bash
-# Generate a 3D mesh from a single image (60-180s on M2/M3)
-TRIPOSR_DIR="${TRIPOSR_DIR:-$HOME/TripoSR}"
-cd "${TRIPOSR_DIR}"
-"${TRIPOSR_DIR}/venv/bin/python" run.py examples/chair.png --output-dir output/ --device mps
+# Generate a UV-unwrapped textured mesh from a single image
+SF3D_DIR="${SF3D_DIR:-$HOME/stable-fast-3d}"
+cd "${SF3D_DIR}"
+PYTORCH_ENABLE_MPS_FALLBACK=1 "${SF3D_DIR}/venv/bin/python" run.py input.png --output-dir output/ --device mps
 ```
 
-If you need higher quality and have an NVIDIA GPU (or a cloud rental): use Microsoft TRELLIS.2 or Hunyuan3D-2 instead.
+Known upstream caveats: issue #37 reports dark textures on some MPS runs, and issue #54 tracks a `gpytoolbox` wheel build failure on some environments.
+
+If you need higher quality than the default Mac-friendly path, move up to Microsoft TRELLIS.2 or Hunyuan3D-2 on an NVIDIA box or cloud GPU. If you instead need a lighter MIT-only fallback, use TripoSR.
 
 ---
 
@@ -275,10 +279,11 @@ scipy.io.wavfile.write("voice.wav", out["sampling_rate"], out["audio"][0])
 - **MusicGen (Meta)** — CC-BY-NC-4.0, **non-commercial only** — do not ship in games.
 - **Hunyuan3D-2** — Tencent Hunyuan Non-Commercial License: **non-commercial only**. Do not use in a commercial game.
 - **Hunyuan3D-2.1** — Tencent Hunyuan 3D 2.1 Community License: free under 1M MAU, **does not apply in EU / UK / South Korea** (hard legal blocker for studios in those territories).
+- **SF3D / Stable Fast 3D** — Stability Community License (same family as Stable Audio 3 Small): free for individuals and organizations under $1M annual revenue; enterprise commercial license required above that threshold.
 - **TripoSR, TripoSG, Microsoft TRELLIS, Suno Bark** — MIT (verify weights license separately on HuggingFace when logged in).
 - **All Godot-related software** — MIT.
 
-If your game is commercial, default to **SDXL** or **FLUX schnell** for 2D, **TripoSR** for 3D (MIT), **Stable Audio 3 Small** for audio (with registration). Avoid FLUX dev, MusicGen, and Hunyuan3D-2.
+If your game is commercial, default to **SDXL** or **FLUX schnell** for 2D, **SF3D** for 3D if the Stability Community License fits your use case (free under $1M annual revenue), or **TripoSR** if you need an MIT fallback; use **Stable Audio 3 Small** for audio (with registration). Avoid FLUX dev, MusicGen, and Hunyuan3D-2.
 
 ---
 
@@ -331,7 +336,7 @@ shadowkiller/
     ├── install_mcp.sh              # uv, hi-godot clone, addon copy, mcp.json
     ├── install_comfyui.sh          # clone, venv, PyTorch, requirements, Manager
     ├── download_models.sh          # SDXL with prompt + --skip-models
-    ├── install_triposr.sh          # TripoSR clone, venv, deps, MPS patch
+    ├── install_sf3d.sh             # SF3D clone, venv, deps, smoke test
     ├── install_stable_audio.sh     # Stable Audio 3 clone + upstream MLX bootstrap
     ├── write_configs.sh            # copilot-instructions.md + project.godot
     └── doctor.sh                   # pass/fail verification table
@@ -385,9 +390,12 @@ Pulled live via web fetches / `gh api` on **2026-06-15**.
 - SD 3.5 Medium: `https://huggingface.co/stabilityai/stable-diffusion-3.5-medium`
 
 **3D options:**
-- TripoSR (MIT, recommended for Apple Silicon): `https://github.com/VAST-AI-Research/TripoSR`
-- torchmcubes (TripoSR runtime dependency): `https://github.com/tatsy/torchmcubes`
-- SF3D / Stable Fast 3D: `https://github.com/Stability-AI/stable-fast-3d`
+- SF3D / Stable Fast 3D (repo): `https://github.com/Stability-AI/stable-fast-3d`
+- SF3D model card / gated weights: `https://huggingface.co/stabilityai/stable-fast-3d`
+- SF3D MPS OpenMP note: `https://mac.r-project.org/openmp/`
+- SF3D known issue #37 (dark MPS textures): `https://github.com/Stability-AI/stable-fast-3d/issues/37`
+- SF3D known issue #54 (gpytoolbox wheel failure): `https://github.com/Stability-AI/stable-fast-3d/issues/54`
+- TripoSR (MIT simpler alternative): `https://github.com/VAST-AI-Research/TripoSR`
 - TripoSG (MIT, MacOS community fork): `https://github.com/rbourgeat/TripoSG-MacOS`
 - Hunyuan3D-2 (non-commercial): `https://github.com/Tencent-Hunyuan/Hunyuan3D-2`
 - Hunyuan3D-2.1 (community license): `https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1`
