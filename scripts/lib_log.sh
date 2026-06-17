@@ -99,3 +99,42 @@ have_extension() {
   done
   return 1
 }
+
+# -------- ensure_venv ----------
+# Verify a Python venv is healthy (pip shebang resolves). If broken (e.g. after
+# mv), nuke and recreate it. Preserves installed packages via freeze + reinstall.
+# Usage: ensure_venv "/path/to/venv" "python3.12"
+ensure_venv() {
+  local venv="$1" python_bin="${2:-python3.12}"
+  if [[ ! -d "${venv}" ]]; then
+    log_info "create venv at ${venv}"
+    "${python_bin}" -m venv "${venv}" \
+      || die "ensure_venv (venv creation failed at ${venv})"
+    return 0
+  fi
+
+  # Venv exists — check if pip's shebang is valid (breaks after directory move).
+  if "${venv}/bin/pip" --version >/dev/null 2>&1; then
+    return 0  # healthy
+  fi
+
+  log_warn "venv at ${venv} has broken shebangs (likely moved). Recreating..."
+  local freeze; freeze="$(mktemp)"
+  # Save installed packages (use python -m pip since pip script is broken).
+  "${venv}/bin/python" -m pip freeze > "${freeze}" 2>/dev/null || true
+  local pkg_count; pkg_count="$(wc -l < "${freeze}" | tr -d ' ')"
+
+  rm -rf "${venv}"
+  "${python_bin}" -m venv "${venv}" \
+    || die "ensure_venv (venv recreation failed at ${venv})"
+  "${venv}/bin/pip" install --upgrade pip wheel -q \
+    || die "ensure_venv (pip upgrade failed)"
+
+  if [[ "${pkg_count}" -gt 0 ]]; then
+    log_info "reinstalling ${pkg_count} packages from freeze (pip cache speeds this up)..."
+    "${venv}/bin/pip" install -r "${freeze}" -q 2>&1 | tail -3 || \
+      log_warn "some packages failed to reinstall — the next pip step will retry"
+  fi
+  rm -f "${freeze}"
+  log_ok "venv at ${venv} recreated with healthy shebangs"
+}

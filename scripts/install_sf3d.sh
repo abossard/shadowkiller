@@ -40,20 +40,7 @@ install_sf3d_libomp() {
 
 install_sf3d_venv() {
   local venv="${SF3D_DIR}/venv"
-  if [[ -d "${venv}" ]] && [[ -x "${venv}/bin/python" ]]; then
-    log_skip "SF3D Python venv already exists at ${venv}"
-    return 0
-  fi
-
-  if ! have "${COMFYUI_PYTHON}"; then
-    log_warn "${COMFYUI_PYTHON} not on PATH yet. Try: brew link python@3.12 --force"
-    log_warn "Or restart your shell so brew's keg-only python is reachable."
-    die "install_sf3d_venv (${COMFYUI_PYTHON} not found)"
-  fi
-
-  log_info "create SF3D venv at ${venv} using ${COMFYUI_PYTHON}"
-  "${COMFYUI_PYTHON}" -m venv "${venv}" \
-    || die "install_sf3d_venv (venv creation failed)"
+  ensure_venv "${venv}" "${COMFYUI_PYTHON}"
 }
 
 install_sf3d_source_shims() {
